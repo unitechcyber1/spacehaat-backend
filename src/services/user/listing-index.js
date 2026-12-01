@@ -34,6 +34,9 @@ const LISTING_FIELDS = {
     'location.is_near_metro': 1,
     'location.metro_stop_landmark': 1,
     'location.metro_detail': 1,
+    // Map point, so area pages without their own listings can count / show the nearest ones.
+    'location.latitude': 1,
+    'location.longitude': 1,
     'plans.category': 1,
     'plans.price': 1,
     'plans.duration': 1,
@@ -132,7 +135,10 @@ class ListingIndexService {
             ]),
             PG.find(
                 { delete: { $ne: true }, active: true, status: 'approve' },
-                { slug: 1, name: 1, city: 1, locality: 1, 'locationIds.city': 1, seo_index_override: 1, seo_quality_ok: 1 },
+                {
+                    slug: 1, name: 1, city: 1, locality: 1, 'locationIds.city': 1, seo_index_override: 1, seo_quality_ok: 1,
+                    'location.coordinates': 1,
+                },
             )
                 .sort({ name: 1, _id: 1 })
                 .lean(),
@@ -150,6 +156,10 @@ class ListingIndexService {
                 // Catalog city, for the same `locationIds.city` filter the PG list applies on area pages.
                 city_id: doc.locationIds?.city ? String(doc.locationIds.city) : '',
                 index_in_google: pgIndexInGoogle(doc),
+                // [lat, lng] when the PG has a map point (stored as GeoJSON [lng, lat]).
+                ...(Array.isArray(doc.location?.coordinates) && doc.location.coordinates.length === 2
+                    ? { lat: doc.location.coordinates[1], lng: doc.location.coordinates[0] }
+                    : {}),
             })),
         };
     }

@@ -140,10 +140,13 @@ class ManageWorkSpaceService {
         virtual,
         brand,
         brand_name,
-        building
+        building,
+        // Internal only (an array, never a query string): exact spaces, e.g. the nearest ones for an area page.
+        _ids,
     }) {
         try {
             let condition = { status: 'approve', slug: { $nin: blackListWS } };
+            if (Array.isArray(_ids)) condition._id = { $in: _ids };
             // ?building=<Building id>: the centres in one office building.
             const buildingId = parseObjectIdParam(building);
             if (buildingId) condition.building_id = buildingId;
