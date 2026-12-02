@@ -16,6 +16,7 @@ import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { leadsRouter } from './modules/leads/leads.routes.js';
 import { devicesRouter } from './modules/devices/devices.routes.js';
 import { expensesRouter } from './modules/expenses/expenses.routes.js';
+import { customersRouter } from './modules/customers/customers.routes.js';
 import { virtualOfficesRouter } from './modules/virtual-offices/virtual-offices.routes.js';
 import { startLeadReminderScheduler } from './modules/leads/lead-reminders.scheduler.js';
 import { backfillEnquiries } from './modules/leads/leads.backfill.js';
@@ -51,6 +52,7 @@ export function createCrmRouter() {
     router.use(requireAuth, leadsRouter);
     router.use(requireAuth, devicesRouter);
     router.use(requireAuth, expensesRouter);
+    router.use(requireAuth, customersRouter);
     router.use(requireAuth, virtualOfficesRouter);
 
     router.use(errorMiddleware);
