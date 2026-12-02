@@ -47,6 +47,26 @@ export async function assertAssigneeEligible(assigneeId) {
     return user;
 }
 
+/**
+ * Team members a website enquiry goes to by the cities and space types set on them in the app:
+ * active, with lead access, the enquiry's city among their cities and its space type among theirs.
+ * (Older routing by the admin panel's "enquiry scope" still applies as well.)
+ */
+export async function findCityMembersForEnquiry(city, spaceType) {
+    if (!city) return [];
+    const members = await User.find({
+        is_active: { $ne: false },
+        role: 'sales',
+        isMarketing: { $ne: true },
+        cities: cityMatcher(city),
+        permissions: { $in: LEAD_ACCESS_PERMS },
+    })
+        .select('_id spaceTypes role')
+        .lean()
+        .exec();
+    return members.filter((m) => memberMatchesSpaceType(m, spaceType)).map((m) => String(m._id));
+}
+
 export async function findAutoAssigneeForCity(city, spaceType) {
     if (!city) return null;
 

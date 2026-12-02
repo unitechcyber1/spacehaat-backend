@@ -570,10 +570,12 @@ class ManageEnquiryService {
 
     async getEnquiryById({ id }) {
         try {
-            const enquiry = await Enquiry.findOne({ _id: id }).populate({
-                path: "notes.user",
-                select: "name _id" // Only fetch name and _id
-            });;
+            const enquiry = await Enquiry.findOne({ _id: id })
+                .populate({
+                    path: "notes.user",
+                    select: "name _id" // Only fetch name and _id
+                })
+                .populate({ path: "assignedUsers", select: "name _id is_active" });
             return enquiry;
         } catch (error) {
             throw (error);

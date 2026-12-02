@@ -10,6 +10,8 @@ import fs from 'fs';
 import dotenv from 'dotenv';
 import { virtualOfficeLocations } from '../../utilities/virtualOfficeOptions.js';
 import { notifyWebsiteEnquiry } from '../../crm/modules/devices/devices.service.js';
+import { findCityMembersForEnquiry } from '../../crm/modules/leads/leads.assign.js';
+import { spaceCodeFromLabel } from '../../models/Enquiry.js';
 dotenv.config();
 const Enquiry = models['Enquiry'];
 const User = models['User'];
@@ -315,6 +317,15 @@ class ManageEnquiryService {
                     });
                 }
             });
+            // Team members given this city (and space type) in the app get the lead too.
+            try {
+                const cityMembers = await findCityMembersForEnquiry(city, spaceCodeFromLabel(mx_Space_Type));
+                for (const id of cityMembers) {
+                    if (!assignedUsers.some((u) => String(u) === id)) assignedUsers.push(id);
+                }
+            } catch (err) {
+                console.error('[enquiry] city routing failed', err);
+            }
             const enquiry = await Enquiry.create({
                 city,
                 microlocation,

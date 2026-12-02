@@ -141,19 +141,23 @@ export async function notifyMembersOfNewLead(input) {
  * Only admins and assignees can open the lead, so the others get the alert without a link to it.
  */
 export async function notifyWebsiteEnquiry(enquiry) {
-    // Coliving enquiries are not pushed.
-    if (enquiry.spaceType === 'CL' || /coliving|co-living/i.test(enquiry.space_type || '')) return;
     const assigned = (enquiry.assignedUsers || []).map(String).filter((id) => Types.ObjectId.isValid(id));
-    const recipients = await User.find({
-        ...activeStaffFilter,
-        $or: [
-            { role: 'admin' },
-            { _id: { $in: assigned } },
-            ...(enquiry.city
-                ? [{ cities: cityMatcher(enquiry.city), permissions: { $in: [PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_WRITE] } }]
-                : []),
-        ],
-    })
+    // Coliving enquiries are many: only the team members they were routed to are alerted.
+    const coliving = enquiry.spaceType === 'CL' || /coliving|co-living/i.test(enquiry.space_type || '');
+    const filter = coliving
+        ? { ...activeStaffFilter, role: 'sales', _id: { $in: assigned } }
+        : {
+              ...activeStaffFilter,
+              $or: [
+                  { role: 'admin' },
+                  { _id: { $in: assigned } },
+                  ...(enquiry.city
+                      ? [{ cities: cityMatcher(enquiry.city), permissions: { $in: [PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_WRITE] } }]
+                      : []),
+              ],
+          };
+    if (coliving && !assigned.length) return;
+    const recipients = await User.find(filter)
         .select('_id role')
         .lean()
         .exec();
